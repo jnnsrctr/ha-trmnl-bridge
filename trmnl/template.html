@@ -1,0 +1,228 @@
+<div class="ha-dashboard">
+  <div class="main-row">
+
+    <div class="col">
+      <div class="rooms-grid">
+        {% for room in rooms %}
+          <div class="room-card">
+            <div class="room-label text--gray-50">{{ room.n | upcase }}</div>
+            <div class="room-main">
+              <span class="room-temp">{{ room.t }}&deg;</span>
+              {% if room.h %}<span class="room-hum text--gray-50">{{ room.h }}% RH</span>{% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="weather-now">
+        <div class="now-cond text--gray-50">{{ now.c | replace: '-', ' ' | upcase }}</div>
+        <div class="now-temp">{{ now.t }}&deg;</div>
+        {% if out_t %}<div class="now-outdoor text--gray-50">OUTSIDE {{ out_t }}&deg;</div>{% endif %}
+      </div>
+
+      {% if fc and fc.size > 0 %}
+        {% assign los = fc | map: "lo" | sort %}
+        {% assign his = fc | map: "hi" | sort %}
+        {% assign gmin = los | first %}
+        {% assign gmax = his | last %}
+        {% assign grange = gmax | minus: gmin %}
+        {% if grange == 0 %}{% assign grange = 1 %}{% endif %}
+
+        <div class="forecast-compact">
+          {% for day in fc %}
+            {% assign left = day.lo | minus: gmin | times: 100.0 | divided_by: grange | round: 1 %}
+            {% assign width = day.hi | minus: day.lo | times: 100.0 | divided_by: grange | round: 1 %}
+            <div class="fc-row">
+              <span class="fc-day">{{ day.d | upcase }}</span>
+              <span class="fc-icon">
+                {% case day.c %}
+                  {% when 'sunny' %}&#9728;
+                  {% when 'clear-night' %}&#9790;
+                  {% when 'partlycloudy' %}&#9925;
+                  {% when 'cloudy' %}&#9729;
+                  {% when 'rainy' or 'pouring' %}&#9748;
+                  {% when 'lightning' or 'lightning-rainy' %}&#9889;
+                  {% when 'snowy' or 'snowy-rainy' %}&#10052;
+                  {% when 'fog' %}&#8776;
+                  {% else %}&#9728;
+                {% endcase %}
+              </span>
+              <span class="fc-lo text--gray-50">{{ day.lo }}&deg;</span>
+              <div class="fc-bar-track bg--gray-60">
+                <div class="fc-bar-fill" style="left:{{ left }}%; width:{{ width }}%;"></div>
+                {% if forloop.first and now.t %}
+                  {% assign marker = now.t | minus: gmin | times: 100.0 | divided_by: grange | round: 1 %}
+                  <div class="fc-marker" style="left:{{ marker }}%;"></div>
+                {% endif %}
+              </div>
+              <span class="fc-hi">{{ day.hi }}&deg;</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="status-divider"></div>
+
+      {% assign shown = 0 %}
+      <div class="status-list">
+        {% assign dw = dishwasher | default: '' %}
+        {% unless dw == '' or dw == 'off' or dw == 'unknown' or dw == 'unavailable' %}
+          {% assign shown = shown | plus: 1 %}
+          <div class="status-row"><span class="status-label text--gray-50">DISHWASHER</span><span class="status-value">{{ dw | capitalize }}</span></div>
+        {% endunless %}
+
+        {% if laundry_done == 'on' %}
+          {% assign shown = shown | plus: 1 %}
+          <div class="status-row"><span class="status-label text--gray-50">LAUNDRY</span><span class="status-value">Done</span></div>
+        {% endif %}
+
+        {% assign trash = trash_today | default: '' %}
+        {% unless trash == '' or trash == 'unknown' or trash == 'unavailable' or trash == 'none' %}
+          {% assign shown = shown | plus: 1 %}
+          <div class="status-row"><span class="status-label text--gray-50">TRASH TODAY</span><span class="status-value">{{ trash }}</span></div>
+        {% endunless %}
+
+        {% assign pe = print_eta | default: '' %}
+        {% unless pe == '' or pe == 'unknown' or pe == 'unavailable' %}
+          {% assign shown = shown | plus: 1 %}
+          <div class="status-row"><span class="status-label text--gray-50">PRINT ETA</span><span class="status-value">{{ pe | date: '%H:%M' }}</span></div>
+        {% endunless %}
+
+        {% assign dwe = dishwasher_eta | default: '' %}
+        {% unless dwe == '' or dwe == 'unknown' or dwe == 'unavailable' %}
+          {% assign shown = shown | plus: 1 %}
+          <div class="status-row"><span class="status-label text--gray-50">DISHWASHER ETA</span><span class="status-value">{{ dwe | date: '%H:%M' }}</span></div>
+        {% endunless %}
+
+        {% assign le = laundry_eta | default: '' %}
+        {% unless le == '' or le == 'unknown' or le == 'unavailable' %}
+          {% assign shown = shown | plus: 1 %}
+          <div class="status-row"><span class="status-label text--gray-50">LAUNDRY ETA</span><span class="status-value">{{ le | date: '%H:%M' }}</span></div>
+        {% endunless %}
+
+        {% if shown == 0 %}
+          <div class="status-empty text--gray-50">ALL CLEAR</div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer-bar bg--gray-70">
+    <span class="footer-title">Home Assistant</span>
+    <span class="footer-time">Updated {{ updated }}</span>
+  </div>
+</div>
+
+<style>
+  /* Self-contained root - not relying on TRMNL's screen/view/title_bar
+     scaffold classes, which fought with custom CSS unpredictably.
+     TRMNL wraps this in its own device container regardless. */
+  .ha-dashboard {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: white;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    box-sizing: border-box;
+  }
+  .ha-dashboard * { box-sizing: border-box; }
+
+  .main-row {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    padding: 20px 24px 12px;
+    min-height: 0;
+  }
+  .col { min-width: 0; overflow: hidden; }
+
+  /* Rooms: 2-col grid of compact cards */
+  .rooms-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    padding-top: 6px;
+  }
+  .room-card {
+    border-bottom: 4px solid black;
+    padding: 6px 2px 8px;
+    min-width: 0;
+  }
+  .room-label {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+  }
+  .room-main { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+  .room-temp {
+    font-size: 40px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+  .room-hum { font-size: 13px; font-weight: 700; }
+
+  /* Weather now */
+  .weather-now { text-align: center; padding-top: 4px; margin-bottom: 16px; }
+  .now-cond { font-size: 18px; font-weight: 800; letter-spacing: 1px; }
+  .now-temp { font-size: 60px; font-weight: 900; letter-spacing: -2px; line-height: 1.1; }
+  .now-outdoor { font-size: 13px; font-weight: 700; letter-spacing: 0.5px; }
+
+  /* Compact 5-day forecast with range bar */
+  .forecast-compact { display: flex; flex-direction: column; gap: 10px; min-width: 0; width: 100%; }
+  .fc-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+  .fc-day { flex: 0 0 32px; font-size: 14px; font-weight: 800; letter-spacing: 0.5px; }
+  .fc-icon { flex: 0 0 18px; font-size: 16px; text-align: center; }
+  .fc-lo { flex: 0 0 28px; font-size: 14px; font-weight: 700; text-align: right; }
+  .fc-hi { flex: 0 0 28px; font-size: 14px; font-weight: 800; text-align: right; }
+  .fc-bar-track {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 8px;
+    border-radius: 4px;
+  }
+  .fc-bar-fill {
+    position: absolute;
+    top: 0; height: 100%;
+    background: black;
+    border-radius: 4px;
+  }
+  .fc-marker {
+    position: absolute;
+    top: -3px;
+    width: 14px; height: 14px;
+    background: white;
+    border: 2px solid black;
+    border-radius: 50%;
+    transform: translateX(-50%);
+  }
+
+  /* Status / notifications */
+  .status-divider { height: 2px; background: black; margin: 16px 0 12px; }
+  .status-list { display: flex; flex-direction: column; gap: 8px; }
+  .status-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .status-label { font-size: 13px; font-weight: 800; letter-spacing: 0.5px; }
+  .status-value { font-size: 15px; font-weight: 800; }
+  .status-empty { font-size: 13px; font-weight: 700; letter-spacing: 0.5px; text-align: center; }
+
+  /* Footer bar - floating pill, inset from the edges so all 4 rounded corners show */
+  .footer-bar {
+    flex-shrink: 0;
+    height: 34px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 12px;
+    border-radius: 8px;
+  }
+  .footer-title { font-size: 16px; font-weight: 800; }
+  .footer-time { font-size: 14px; font-weight: 700; }
+</style>

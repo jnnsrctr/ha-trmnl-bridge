@@ -1,0 +1,46 @@
+# How often to build + push (min 5 due to TRMNL's 12/hr rate limit)
+interval_minutes: 15
+
+# Room climate sensors (humidity optional)
+rooms:
+  - name: Study
+    temp: sensor.study_temperature
+    humidity: sensor.study_humidity
+  - name: Living Room
+    temp: sensor.couch_area_temperature
+    humidity: sensor.couch_area_humidity
+  - name: Hallway
+    temp: sensor.entrance_temperature
+    humidity: sensor.entrance_humidity
+  - name: Kitchen
+    temp: sensor.kitchen_temperature
+    humidity: sensor.kitchen_humidity
+  - name: Bathroom
+    temp: sensor.bathroom_temperature
+    humidity: sensor.bathroom_humidity
+  - name: Bedroom
+    temp: sensor.bedroom_temperature
+    humidity: sensor.bedroom_humidity
+  - name: Basement
+    temp: sensor.basement_temperature
+    humidity: sensor.basement_humidity
+
+# Weather entity + forecast shape
+weather:
+  entity: weather.home            # current conditions (state + temperature attribute)
+  forecast_entity: weather.pirateweather   # entity that supports the get_forecasts service; often the same, but not always
+  type: daily        # daily | hourly | twice_daily
+  days: 5
+
+# Extra flat sensors -> merge variable key: entity_id (numeric, rounded)
+sensors:
+  out_t: sensor.outside_temperature
+
+# Extra flat sensors -> merge variable key: entity_id (raw state string - statuses, ETAs, etc.)
+text_sensors:
+  dishwasher: input_select.notification_dishwasher              # off | done | full
+  laundry_done: input_boolean.notification_washing_machine_done # on | off
+  print_eta: sensor.octoprint_estimated_finish_time
+  trash_today: sensor.trash_today                                # e.g. "Paper", "Residual waste"
+#  dishwasher_eta: sensor.dishwasher_estimated_finish_time
+#  laundry_eta: sensor.washing_machine_estimated_finish_time
